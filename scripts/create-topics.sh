@@ -9,6 +9,7 @@ TOPICS=(
     "high-throughput-topic:6:3"
     "low-latency-topic:1:3"
     "batch-processing-topic:3:3"
+    "idempotence-test-topic:3:3"
 )
 
 # Check if Kafka is running

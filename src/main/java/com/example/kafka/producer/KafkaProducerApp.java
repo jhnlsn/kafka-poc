@@ -23,6 +23,8 @@ public class KafkaProducerApp {
     private final int messageCount;
     private final long delayMs;
     private final String messageFormat;
+    private final int duplicateCount;
+    private final boolean simulateNetworkIssues;
     
     public KafkaProducerApp(Properties config) {
         this.producer = new KafkaProducer<>(config);
@@ -30,9 +32,11 @@ public class KafkaProducerApp {
         this.messageCount = Integer.parseInt(config.getProperty("message.count", "100"));
         this.delayMs = Long.parseLong(config.getProperty("message.delay.ms", "1000"));
         this.messageFormat = config.getProperty("message.format", "json");
+        this.duplicateCount = Integer.parseInt(config.getProperty("duplicate.count", "1"));
+        this.simulateNetworkIssues = Boolean.parseBoolean(config.getProperty("simulate.network.issues", "false"));
         
-        logger.info("Producer initialized - Topic: {}, Messages: {}, Delay: {}ms, Format: {}", 
-                   topicName, messageCount, delayMs, messageFormat);
+        logger.info("Producer initialized - Topic: {}, Messages: {}, Delay: {}ms, Format: {}, Duplicates: {}, Network simulation: {}", 
+                   topicName, messageCount, delayMs, messageFormat, duplicateCount, simulateNetworkIssues);
     }
     
     public void produce() {
@@ -48,28 +52,46 @@ public class KafkaProducerApp {
                     String message = generateMessage(i);
                     String key = "key-" + i;
                     
-                    ProducerRecord<String, String> record = new ProducerRecord<>(
-                            topicName, key, message);
-                    
-                    final int messageId = i;
-                    Future<RecordMetadata> future = producer.send(record, (metadata, exception) -> {
-                        if (exception != null) {
-                            logger.error("Error sending message {}: {}", messageId, exception.getMessage());
-                        } else {
-                            logger.debug("Message {} sent to partition {} offset {}", 
-                                       messageId, metadata.partition(), metadata.offset());
+                    // Send each message duplicateCount times
+                    for (int duplicate = 1; duplicate <= duplicateCount; duplicate++) {
+                        ProducerRecord<String, String> record = new ProducerRecord<>(
+                                topicName, key, message);
+                        
+                        final int messageId = i;
+                        final int duplicateId = duplicate;
+                        Future<RecordMetadata> future = producer.send(record, (metadata, exception) -> {
+                            if (exception != null) {
+                                logger.error("Error sending message {} (duplicate {}): {}", 
+                                           messageId, duplicateId, exception.getMessage());
+                            } else {
+                                logger.debug("Message {} (duplicate {}) sent to partition {} offset {}", 
+                                           messageId, duplicateId, metadata.partition(), metadata.offset());
+                            }
+                        });
+                        
+                        // For synchronous sending (optional)
+                        if (Boolean.parseBoolean(System.getProperty("producer.sync", "false"))) {
+                            future.get();
                         }
-                    });
-                    
-                    // For synchronous sending (optional)
-                    if (Boolean.parseBoolean(System.getProperty("producer.sync", "false"))) {
-                        future.get();
+                        
+                        successCount++;
+                        
+                        // Network issue simulation to trigger retries
+                        if (simulateNetworkIssues && Math.random() < 0.1) {
+                            // 10% chance of simulated network delay
+                            Thread.sleep(100 + (long)(Math.random() * 200));
+                            logger.debug("Simulated network delay for message {}", messageId);
+                        }
+                        
+                        // Small delay between duplicates to simulate retry behavior
+                        if (duplicate < duplicateCount && delayMs > 0) {
+                            Thread.sleep(Math.min(delayMs / 10, 50));
+                        }
                     }
                     
-                    successCount++;
-                    
                     if (i % 10 == 0) {
-                        logger.info("Sent {} messages", i);
+                        logger.info("Sent {} unique messages ({} total with duplicates)", 
+                                   i, i * duplicateCount);
                     }
                     
                     if (delayMs > 0) {
@@ -88,8 +110,8 @@ public class KafkaProducerApp {
             double duration = (endTime - startTime) / 1000.0;
             double throughput = successCount / duration;
             
-            logger.info("Production completed - Success: {}, Errors: {}, Duration: {}s, Throughput: {} msgs/sec", 
-                       successCount, errorCount, String.format("%.2f", duration), String.format("%.2f", throughput));
+            logger.info("Production completed - Success: {}, Errors: {}, Duration: {}s, Throughput: {} msgs/sec, Unique messages: {}, Duplicates per message: {}", 
+                       successCount, errorCount, String.format("%.2f", duration), String.format("%.2f", throughput), messageCount, duplicateCount);
             
             producer.close();
         }

@@ -37,6 +37,7 @@ Before making assumptions, ask the user to clarify:
 - Properties files for configuration management
 - Separate producer/consumer applications
 - Docker Compose for infrastructure
+- When topics need to be created, put them into the create-topics.sh script
 
 ### Build and Test Commands
 When implementing, I should ask:
