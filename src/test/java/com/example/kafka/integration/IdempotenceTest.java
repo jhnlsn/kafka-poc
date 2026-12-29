@@ -1,5 +1,6 @@
 package com.example.kafka.integration;
 
+import com.example.kafka.util.ConfigLoader;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
@@ -13,14 +14,12 @@ import org.apache.kafka.common.serialization.StringSerializer;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.testcontainers.containers.KafkaContainer;
+import org.testcontainers.kafka.ConfluentKafkaContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import java.time.Duration;
 import java.util.*;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -30,8 +29,7 @@ class IdempotenceTest {
     private static final Logger logger = LoggerFactory.getLogger(IdempotenceTest.class);
 
     @Container
-    static final KafkaContainer kafka = new KafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.6.1"))
-            .withExposedPorts(9093);
+    static final ConfluentKafkaContainer kafka = new ConfluentKafkaContainer("confluentinc/cp-kafka:8.4.1");
 
     @Test
     void testIdempotentProducerPreventsMessageDuplication() throws Exception {
@@ -207,18 +205,8 @@ class IdempotenceTest {
 
     @Test
     void testExactlyOnceConfigFromFile() throws Exception {
-        // Test loading the exactly-once configuration file
-        Properties config = new Properties();
-        
-        // Simulate loading from exactly-once properties file
-        config.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers());
-        config.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class.getName());
-        config.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, StringSerializer.class.getName());
-        config.put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, "true");
-        config.put(ProducerConfig.ACKS_CONFIG, "all");
-        config.put(ProducerConfig.RETRIES_CONFIG, Integer.MAX_VALUE);
-        config.put(ProducerConfig.MAX_IN_FLIGHT_REQUESTS_PER_CONNECTION, 5);
-        config.put("transactional.id", "kafka-poc-producer-txn");
+        Properties config = ConfigLoader.loadProperties("configs/producer-exactly-once.properties");
+        config.setProperty(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers());
 
         // Verify configuration is valid for exactly-once semantics
         try (KafkaProducer<String, String> producer = new KafkaProducer<>(config)) {

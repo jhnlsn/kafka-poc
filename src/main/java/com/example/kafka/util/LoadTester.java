@@ -59,7 +59,7 @@ public class LoadTester {
             int perThreadThroughput = targetThroughput > 0 ? targetThroughput / threadCount : 0;
             
             // Submit producer tasks
-            CompletableFuture<Void>[] futures = new CompletableFuture[threadCount];
+            CompletableFuture<?>[] futures = new CompletableFuture<?>[threadCount];
             for (int i = 0; i < threadCount; i++) {
                 final int threadId = i;
                 futures[i] = CompletableFuture.runAsync(() -> 

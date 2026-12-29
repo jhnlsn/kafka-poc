@@ -16,9 +16,15 @@ A configurable Java application for testing Kafka producer and consumer patterns
 
 ### Prerequisites
 
-- Java 21
-- Maven 3.x
-- Docker & Docker Compose
+- Java 25
+- Maven 3.9+
+- Docker with the Compose plugin (v2.20 or newer)
+
+### Local development only
+
+The brokers and Kafbat UI use plaintext and are published only on IPv4 loopback. Use synthetic data because the consumer logs message contents. Do not expose these services publicly.
+
+The broker image has moved from Confluent Platform 7.6 to 8.4. For existing data, back it up and follow the [Confluent upgrade guide](https://docs.confluent.io/platform/current/installation/upgrade.html) before starting. To try a fresh cluster without modifying old volumes, use a new Compose project name, for example `export COMPOSE_PROJECT_NAME=kafka-poc-v8`. Stop the previous cluster first to free its ports.
 
 ### 1. Start Kafka Cluster
 
@@ -194,7 +200,7 @@ Features:
 - Performance metrics
 
 ### JMX Metrics
-Each broker exposes JMX metrics on ports 9997, 9998, 9999 respectively.
+Kafbat reads JMX metrics from each broker on port 9997 inside the Compose network. JMX ports are not published on the host.
 
 ### Application Logs
 Both producer and consumer applications provide detailed logging:
@@ -209,11 +215,11 @@ Both producer and consumer applications provide detailed logging:
 
 ```bash
 # Stop one broker
-docker-compose stop kafka-2
+docker compose stop kafka-2
 
 # Observe producer/consumer behavior
 # Restart broker
-docker-compose start kafka-2
+docker compose start kafka-2
 ```
 
 ### Performance Testing
@@ -244,7 +250,7 @@ docker-compose start kafka-2
 ./scripts/reset-cluster.sh
 
 # Remove Docker volumes manually
-docker-compose down -v
+docker compose down -v
 ```
 
 ## Customization
@@ -263,9 +269,9 @@ Modify the `processCustomLogic()` method in `KafkaConsumerApp.java` to add:
 - Message transformation
 - Custom error handling
 
-### Environment Variables
+### JVM system properties
 
-Override any configuration property using system properties:
+Override Kafka client or application settings with Maven arguments. For example, run the following after compiling the project.
 ```bash
 mvn exec:java@producer -Dtopic.name=my-topic -Dmessage.count=1000
 ```
@@ -274,10 +280,10 @@ mvn exec:java@producer -Dtopic.name=my-topic -Dmessage.count=1000
 
 ### Common Issues
 
-1. **Port conflicts**: Ensure ports 9092-9094 and 8080 are available
-2. **Docker not running**: Start Docker Desktop before running scripts
-3. **Java version**: Ensure Java 21 is installed and active
-4. **Maven not found**: Install Maven 3.x
+1. **Port conflicts**: Ensure ports 9092-9094 and 8081 are available
+2. **Docker not running**: Start the Docker daemon before running scripts
+3. **Java version**: Ensure Java 25 is installed and active
+4. **Maven not found**: Install Maven 3.9+
 
 ### Debug Mode
 
@@ -303,8 +309,10 @@ mvn clean compile
 ### Testing
 
 ```bash
-mvn test
+mvn clean verify
 ```
+
+Docker must be running. Testcontainers starts disposable Kafka brokers. See [CONTRIBUTING.md](CONTRIBUTING.md) for the audit and lint commands.
 
 ### Running from IDE
 

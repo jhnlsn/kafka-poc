@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 
 # Create test topics
 echo "Creating Kafka topics..."
@@ -13,7 +14,7 @@ TOPICS=(
 )
 
 # Check if Kafka is running
-if ! docker-compose ps kafka-1 | grep -q "Up"; then
+if [[ $(docker compose ps --status running --services kafka-1) != kafka-1 ]]; then
     echo "Error: Kafka cluster is not running. Start it with ./scripts/start-kafka.sh"
     exit 1
 fi
@@ -23,7 +24,7 @@ for topic_config in "${TOPICS[@]}"; do
     
     echo "Creating topic: $topic_name (partitions: $partitions, replication: $replication)"
     
-    docker-compose exec kafka-1 kafka-topics \
+    docker compose exec -T kafka-1 kafka-topics \
         --create \
         --topic "$topic_name" \
         --partitions "$partitions" \
@@ -34,12 +35,12 @@ done
 
 echo ""
 echo "✅ Topics created! Listing all topics:"
-docker-compose exec kafka-1 kafka-topics \
+docker compose exec -T kafka-1 kafka-topics \
     --list \
     --bootstrap-server kafka-1:29092
 
 echo ""
 echo "📝 Topic details:"
-docker-compose exec kafka-1 kafka-topics \
+docker compose exec -T kafka-1 kafka-topics \
     --describe \
     --bootstrap-server kafka-1:29092

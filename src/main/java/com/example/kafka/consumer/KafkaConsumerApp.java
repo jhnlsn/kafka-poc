@@ -1,8 +1,8 @@
 package com.example.kafka.consumer;
 
 import com.example.kafka.util.ConfigLoader;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
@@ -42,9 +42,6 @@ public class KafkaConsumerApp {
         
         logger.info("Consumer initialized - Topics: {}, Poll timeout: {}ms, Auto-commit: {}", 
                    Arrays.toString(topics), pollTimeout.toMillis(), autoCommit);
-        
-        // Graceful shutdown hook
-        Runtime.getRuntime().addShutdownHook(new Thread(this::shutdown));
     }
     
     public void consume() {
@@ -168,6 +165,7 @@ public class KafkaConsumerApp {
             ConfigLoader.logProperties(config, "Consumer");
             
             KafkaConsumerApp consumerApp = new KafkaConsumerApp(config);
+            Runtime.getRuntime().addShutdownHook(new Thread(consumerApp::shutdown));
             consumerApp.consume();
             
         } catch (Exception e) {

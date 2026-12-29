@@ -1,5 +1,6 @@
 package com.example.kafka.consumer;
 
+import org.apache.kafka.common.KafkaException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
@@ -109,9 +110,9 @@ class KafkaConsumerAppTest {
         testConfig.setProperty("group.id", "my-test-group");
         assertDoesNotThrow(() -> new KafkaConsumerApp(testConfig));
         
-        // Test without group ID (should still work but behavior might differ)
+        // Auto-commit requires a group ID.
         testConfig.remove("group.id");
-        assertDoesNotThrow(() -> new KafkaConsumerApp(testConfig));
+        assertThrows(KafkaException.class, () -> new KafkaConsumerApp(testConfig));
     }
 
     @Test
@@ -139,13 +140,11 @@ class KafkaConsumerAppTest {
 
     @Test
     void testRequiredConfigurationProperties() {
-        // Test missing bootstrap servers
         testConfig.remove("bootstrap.servers");
-        assertDoesNotThrow(() -> new KafkaConsumerApp(testConfig));
-        
-        // Test missing deserializers
+        assertThrows(KafkaException.class, () -> new KafkaConsumerApp(testConfig));
+
+        testConfig.setProperty("bootstrap.servers", "localhost:9092");
         testConfig.remove("key.deserializer");
-        testConfig.remove("value.deserializer");
-        assertDoesNotThrow(() -> new KafkaConsumerApp(testConfig));
+        assertThrows(KafkaException.class, () -> new KafkaConsumerApp(testConfig));
     }
 }

@@ -67,7 +67,7 @@ public class TopicManager {
     public boolean deleteTopic(String topicName) {
         try {
             DeleteTopicsResult result = adminClient.deleteTopics(Collections.singletonList(topicName));
-            result.values().get(topicName).get(defaultTimeoutSeconds, TimeUnit.SECONDS);
+            result.topicNameValues().get(topicName).get(defaultTimeoutSeconds, TimeUnit.SECONDS);
             
             logger.info("Successfully deleted topic: {}", topicName);
             return true;
@@ -106,7 +106,7 @@ public class TopicManager {
     public Map<String, TopicDescription> describeTopics(Collection<String> topicNames) {
         try {
             DescribeTopicsResult result = adminClient.describeTopics(topicNames);
-            Map<String, KafkaFuture<TopicDescription>> values = result.values();
+            Map<String, KafkaFuture<TopicDescription>> values = result.topicNameValues();
             Map<String, TopicDescription> descriptions = new HashMap<>();
             
             for (Map.Entry<String, KafkaFuture<TopicDescription>> entry : values.entrySet()) {

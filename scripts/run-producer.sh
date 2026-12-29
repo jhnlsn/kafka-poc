@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 
 # Run Kafka Producer with specified configuration
 CONFIG_FILE="producer-default.properties"
