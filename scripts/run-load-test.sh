@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 
 # Kafka Load Testing Script
 
@@ -8,6 +9,7 @@ THREADS=5
 DURATION=30
 MESSAGE_SIZE=1024
 THROUGHPUT=1000
+EXPORT_FILE=""
 
 # Parse command line arguments
 while [[ $# -gt 0 ]]; do
@@ -72,33 +74,26 @@ if [ -n "$EXPORT_FILE" ]; then
 fi
 echo "=================================="
 
-# Check if topic exists, create if needed
-echo "Checking if topic exists..."
-if docker-compose exec kafka-1 kafka-topics --bootstrap-server kafka-1:29092 --list | grep -q "^${TOPIC_NAME}$"; then
-    echo "Topic '$TOPIC_NAME' exists"
-else
-    echo "Creating topic '$TOPIC_NAME'..."
-    docker-compose exec kafka-1 kafka-topics \
-        --create \
-        --topic "$TOPIC_NAME" \
-        --partitions 6 \
-        --replication-factor 3 \
-        --if-not-exists \
-        --bootstrap-server kafka-1:29092
-fi
+docker compose exec -T kafka-1 kafka-topics \
+    --create \
+    --topic "$TOPIC_NAME" \
+    --partitions 6 \
+    --replication-factor 3 \
+    --if-not-exists \
+    --bootstrap-server kafka-1:29092
 
 echo "Starting load test..."
 
 # Set up export file property
-EXPORT_PROP=""
+EXPORT_PROP=()
 if [ -n "$EXPORT_FILE" ]; then
-    EXPORT_PROP="-Dexport.file=$EXPORT_FILE"
+    EXPORT_PROP=("-Dexport.file=$EXPORT_FILE")
 fi
 
 # Run the load test
-mvn exec:java -Dexec.mainClass="com.example.kafka.util.LoadTester" \
+mvn compile exec:java -Dexec.mainClass="com.example.kafka.util.LoadTester" \
     -Dexec.args="$BOOTSTRAP_SERVERS $TOPIC_NAME $THREADS $DURATION $MESSAGE_SIZE $THROUGHPUT" \
-    $EXPORT_PROP
+    "${EXPORT_PROP[@]}"
 
 echo "Load test completed!"
 

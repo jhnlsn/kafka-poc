@@ -1,5 +1,6 @@
 package com.example.kafka.producer;
 
+import org.apache.kafka.common.KafkaException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
@@ -94,14 +95,12 @@ class KafkaProducerAppTest {
 
     @Test
     void testRequiredConfigurationProperties() {
-        // Test missing bootstrap servers
         testConfig.remove("bootstrap.servers");
-        assertDoesNotThrow(() -> new KafkaProducerApp(testConfig));
-        
-        // Test missing serializers
+        assertThrows(KafkaException.class, () -> new KafkaProducerApp(testConfig));
+
+        testConfig.setProperty("bootstrap.servers", "localhost:9092");
         testConfig.remove("key.serializer");
-        testConfig.remove("value.serializer");
-        assertDoesNotThrow(() -> new KafkaProducerApp(testConfig));
+        assertThrows(KafkaException.class, () -> new KafkaProducerApp(testConfig));
     }
 
     @Test

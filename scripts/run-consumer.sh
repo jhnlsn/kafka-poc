@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 
 # Run Kafka Consumer with specified configuration
 CONFIG_FILE="consumer-default.properties"

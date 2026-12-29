@@ -4,7 +4,6 @@
 # This script tests the exactly-once producer configuration
 
 TOPIC_NAME="idempotence-test-topic"
-BOOTSTRAP_SERVERS="localhost:9092,localhost:9093,localhost:9094"
 
 echo "=== Testing Kafka Producer Idempotence ==="
 echo "Note: This tests idempotent producer behavior with application-level duplicates"
@@ -12,14 +11,14 @@ echo "Kafka idempotence prevents duplicates from PRODUCER RETRIES, not applicati
 echo "Expected result: Consumer will receive ALL duplicates (idempotence doesn't filter app duplicates)"
 
 # Check if Kafka cluster is running
-if ! docker-compose ps kafka-1 | grep -q "Up"; then
+if [[ $(docker compose ps --status running --services kafka-1) != kafka-1 ]]; then
     echo "Error: Kafka cluster is not running. Start it with ./scripts/start-kafka.sh"
     exit 1
 fi
 
 # Check if test topic exists, create if needed
 echo "1. Checking test topic..."
-if ! docker-compose exec kafka-1 kafka-topics --bootstrap-server kafka-1:29092 --list | grep -q "^${TOPIC_NAME}$"; then
+if ! docker compose exec -T kafka-1 kafka-topics --bootstrap-server kafka-1:29092 --list | grep -Fqx -- "$TOPIC_NAME"; then
     echo "   Test topic not found. Run ./scripts/create-topics.sh to create all topics including test topics."
     exit 1
 fi
@@ -88,7 +87,7 @@ else
 fi
 
 # Check consumer results
-RECEIVED_COUNT=$(grep "Processing message" consumer_idempotence.log | wc -l | tr -d ' ')
+RECEIVED_COUNT=$(grep -c "Processing message" consumer_idempotence.log)
 if [ "$RECEIVED_COUNT" -eq 50 ]; then
     echo "   ✓ Consumer received 50 messages - this is EXPECTED (idempotence doesn't filter app duplicates)"
 elif [ "$RECEIVED_COUNT" -eq 25 ]; then
@@ -127,8 +126,8 @@ fi
 
 # Check Kafka topic offsets to verify idempotent behavior
 echo "4. Checking topic offset information..."
-docker-compose exec kafka-1 kafka-run-class kafka.tools.GetOffsetShell \
-    --broker-list kafka-1:29092 \
+docker compose exec -T kafka-1 kafka-get-offsets \
+    --bootstrap-server kafka-1:29092 \
     --topic "$TOPIC_NAME" \
     --time -1
 

@@ -1,6 +1,10 @@
 package com.example.kafka.util;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
@@ -96,8 +100,22 @@ class ConfigLoaderTest {
         props.setProperty("ssl.key.password", "mysecret");
         props.setProperty("sasl.jaas.config", "sensitive-config");
 
-        // This should not throw an exception and should mask sensitive values
-        assertDoesNotThrow(() -> ConfigLoader.logProperties(props, "Test Config"));
+        Logger logger = (Logger) LoggerFactory.getLogger(ConfigLoader.class);
+        ListAppender<ILoggingEvent> events = new ListAppender<>();
+        events.start();
+        logger.addAppender(events);
+        try {
+            ConfigLoader.logProperties(props, "Test Config");
+            assertFalse(events.list.isEmpty());
+            for (ILoggingEvent event : events.list) {
+                for (String key : props.stringPropertyNames()) {
+                    assertFalse(event.getFormattedMessage().contains(props.getProperty(key)));
+                }
+            }
+        } finally {
+            logger.detachAppender(events);
+            events.stop();
+        }
     }
 
     @Test

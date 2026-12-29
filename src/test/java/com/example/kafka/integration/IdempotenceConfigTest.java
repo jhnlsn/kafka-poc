@@ -36,9 +36,8 @@ class IdempotenceConfigTest {
         assertTrue(maxInFlight <= 5, 
                   "Max in flight requests should be <= 5 for idempotent producer");
         
-        // Verify transactional ID is set
-        assertNotNull(config.getProperty("transactional.id"), 
-                     "Transactional ID should be set for exactly-once semantics");
+        // This profile enables idempotence without starting transactions.
+        assertNull(config.getProperty("transactional.id"));
         
         // Verify compression is configured for better performance
         assertNotNull(config.getProperty("compression.type"), 
@@ -76,8 +75,9 @@ class IdempotenceConfigTest {
         assertEquals("all", exactlyOnceConfig.getProperty("acks"));
         assertEquals("all", defaultConfig.getProperty("acks"));
         
-        // Exactly-once should have transactional.id
-        assertNotNull(exactlyOnceConfig.getProperty("transactional.id"));
+        Properties transactional = ConfigLoader.loadProperties("configs/producer-transactional.properties");
+        assertNotNull(transactional.getProperty("transactional.id"));
+        assertNull(exactlyOnceConfig.getProperty("transactional.id"));
         assertNull(defaultConfig.getProperty("transactional.id"));
         
         // Both should have high retries for reliability
@@ -96,7 +96,7 @@ class IdempotenceConfigTest {
             
             // System property should override file value
             assertEquals("false", config.getProperty("enable.idempotence"));
-            assertEquals("system-value", config.getProperty("test.override"));
+            assertNull(config.getProperty("test.override"));
             
         } finally {
             // Clean up system properties

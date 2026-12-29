@@ -5,23 +5,22 @@
 # that cause producer retries, then comparing idempotent vs non-idempotent behavior
 
 TOPIC_NAME="retry-idempotence-test-topic"
-BOOTSTRAP_SERVERS="localhost:9092,localhost:9093,localhost:9094"
 
 echo "=== Testing Kafka Producer Retry-Based Idempotence ==="
 echo "This test simulates network conditions that trigger producer retries"
 echo "Compares idempotent vs non-idempotent producer behavior under retry conditions"
 
 # Check if Kafka cluster is running
-if ! docker-compose ps kafka-1 | grep -q "Up"; then
+if [[ $(docker compose ps --status running --services kafka-1) != kafka-1 ]]; then
     echo "Error: Kafka cluster is not running. Start it with ./scripts/start-kafka.sh"
     exit 1
 fi
 
 # Check if test topic exists, create if needed
 echo "1. Checking test topic..."
-if ! docker-compose exec kafka-1 kafka-topics --bootstrap-server kafka-1:29092 --list | grep -q "^${TOPIC_NAME}$"; then
+if ! docker compose exec -T kafka-1 kafka-topics --bootstrap-server kafka-1:29092 --list | grep -Fqx -- "$TOPIC_NAME"; then
     echo "   Creating retry test topic..."
-    docker-compose exec kafka-1 kafka-topics \
+    docker compose exec -T kafka-1 kafka-topics \
         --create \
         --topic "$TOPIC_NAME" \
         --partitions 3 \
@@ -65,8 +64,8 @@ echo "4. Analyzing results..."
 
 # Check final topic offsets to see total messages stored
 echo "   Checking final topic state..."
-FINAL_OFFSETS=$(docker-compose exec kafka-1 kafka-run-class kafka.tools.GetOffsetShell \
-    --broker-list kafka-1:29092 \
+FINAL_OFFSETS=$(docker compose exec -T kafka-1 kafka-get-offsets \
+    --bootstrap-server kafka-1:29092 \
     --topic "$TOPIC_NAME" \
     --time -1 | awk -F: '{sum+=$NF} END {print sum}')
 

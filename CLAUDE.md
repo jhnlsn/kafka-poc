@@ -11,11 +11,11 @@ This is a Kafka proof-of-concept application demonstrating producer/consumer pat
 Before making assumptions, ask the user to clarify:
 
 1. **Java Version Preferences**:
-   - "Which Java version should I target? (11, 17, 21)"
+   - "Which Java version should I target? (currently 25)"
    - "Do you prefer specific Maven dependencies or versions?"
 
 2. **Kafka Configuration**:
-   - "What Kafka version should I use? (3.7.x latest recommended for KRaft)"
+   - "What Kafka version should I use? (currently 4.4.0)"
    - "How many brokers do you want in the cluster? (default: 3)"
    - "What should be the default topic configuration? (partitions, replication factor)"
 
@@ -69,28 +69,11 @@ I'll ask about:
 ## Commands to Remember
 - Build: `mvn clean compile`
 - Test: `mvn test`  
-- Start Kafka: `docker-compose up -d`
-- Clean: `mvn clean && docker-compose down -v`
+- Start Kafka: `docker compose up -d`
+- Clean: `mvn clean && docker compose down -v`
 
 ## Environment Setup
-- **Java Version**: 21 (latest LTS) - Install via SDKMAN for best experience
-- **Kafka Version**: 3.7.1 (latest with KRaft support)
-- **Maven**: 3.9.x
-- macOS with Docker Desktop
-- Default 3-broker setup (ports 9092, 9093, 9094)
-
-## Java Installation (Recommended)
-Use SDKMAN for clean Java version management:
-```bash
-# Install SDKMAN
-curl -s "https://get.sdkman.io" | bash
-source ~/.zshrc
-
-# Install Java 21
-sdk install java 21.0.4-tem
-sdk use java 21.0.4-tem
-sdk default java 21.0.4-tem
-```
+See [README.md](README.md) for current prerequisites and [CONTRIBUTING.md](CONTRIBUTING.md) for local checks.
 
 ## Testing Strategy
 Before implementing tests, clarify:
